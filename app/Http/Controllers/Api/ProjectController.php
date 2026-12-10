@@ -80,6 +80,12 @@ class ProjectController extends Controller
             ->projects()
             ->findOrFail($id);
 
+        if ($project->tasks()->exists()) {
+            return response()->json([
+                'message' => 'Project cannot be deleted because it has tasks.',
+            ], 409);
+        }
+
         $project->delete();
 
         return response()->json([

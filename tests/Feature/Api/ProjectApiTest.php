@@ -162,4 +162,23 @@ class ProjectApiTest extends TestCase
             'id' => $project->id,
         ]);
     }
+    public function test_api_cannot_delete_project_with_tasks(): void
+    {
+        $project = $this->user->projects()->create([
+            'name' => 'Project With Tasks',
+            'description' => 'This project has a task.',
+        ]);
+
+        $project->tasks()->create([
+            'title' => 'Blocking task',
+            'description' => 'Keeps the project in place.',
+            'status' => 'Pending',
+            'due_date' => now()->addDay()->toDateString(),
+        ]);
+
+        $response = $this->deleteJson('/api/projects/' . $project->id);
+
+        $response->assertStatus(409);
+        $this->assertDatabaseHas('projects', ['id' => $project->id]);
+    }
 }
