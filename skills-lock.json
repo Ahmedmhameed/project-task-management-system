@@ -1,0 +1,460 @@
+{
+  "skills": {
+    "audit-ai-agent-instructions": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "7cb77c28a704e5e7ede05ad577b74d134639b16ce7719d6f26a1e73620a720b5",
+      "skillPath": "skills/audit-ai-agent-instructions/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "audit-package-version": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "c9bd1671f8e4ed6ea372d2f4c7ff0d89742040677c9b7563b6083032d4afc7ce",
+      "skillPath": "skills/audit-package-version/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "configure-local-environment": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "9c64fb73cc38af581ef1606f5405cc23657d812ed580b4bdb8fc6a29b3fff2cf",
+      "skillPath": "skills/configure-local-environment/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "configure-secure-storage": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "f628e7c5d66119d9b8f303b01c1b641cb44e912b4747d26e3e093dd8e407eb9a",
+      "skillPath": "skills/configure-secure-storage/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-action": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "657cfed764f11516b6ff5e6a72cdfd2c551126f54b2ea7b714ad30cf3d03ba27",
+      "skillPath": "skills/create-action/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-api-endpoint": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "b0b22af16e3cd38543cfcc3f697304010fc6a740d0fd7ea67923dc3271cf604a",
+      "skillPath": "skills/create-api-endpoint/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-api-integration": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "a78e36cd9b94ac4f7c9f078d1846e4115b9d074d994fd1f44a2345d6d7e94435",
+      "skillPath": "skills/create-api-integration/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-architecture-test": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "4231829aea44e7052aa993bb8afc0c0eacfaeaa418298279d2ea463a801f0db8",
+      "skillPath": "skills/create-architecture-test/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-console-command": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "404f2746951f3fd5c9d7e29211794f3207ce28701f82e972d450e94e26d0c804",
+      "skillPath": "skills/create-console-command/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-database-migration": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "b4ef8b4569a892bebe105e6fdc0926acf9391efae09bacdf35bb2b0bed755fff",
+      "skillPath": "skills/create-database-migration/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-domain-feature": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "a1dbc06c612cbbf53c9a7a93dae4ec030e79fc37dc7decad0317c5a81ee93c4d",
+      "skillPath": "skills/create-domain-feature/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-dto": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "841514285ebe651e12fed63bdbd843d4e8e78c50c02a9f01cd113a186eebbfba",
+      "skillPath": "skills/create-dto/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-eloquent-builder": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "e4aaa2e42e53fff58fcd925b2db5daaf10271c2da6026a00e5957aa37efd783a",
+      "skillPath": "skills/create-eloquent-builder/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-event-listener": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "462ab99aea8881fa677af75d40f20261d7f4430e93095e8afbbc09fcff2d19eb",
+      "skillPath": "skills/create-event-listener/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-inertia-page": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "946cb376dc00935737f64f698d0774cd3530c354e96ee078fb3dfbec2d7da6d9",
+      "skillPath": "skills/create-inertia-page/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-job": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "d7cdbe3fa1e380fb7679286a960255bae1712c8837c36edd77aaa397fa86ec1c",
+      "skillPath": "skills/create-job/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-laravel-boost-guidelines": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "e27fc8d6e1abe984fed11733747fcb18eef9d710ed2392aeca4e23cb3e2d50f1",
+      "skillPath": "skills/create-laravel-boost-guidelines/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-laravel-package": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "f9dced32654f3af03917f8294e7a958fdd0e5d09d6063ced7b60b71cea2e7e0f",
+      "skillPath": "skills/create-laravel-package/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-livewire-component": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "b9b19b91b607b8e2ed38b63085d5e124e8532b35178654cd39cc91e03f411e8b",
+      "skillPath": "skills/create-livewire-component/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-php-attribute": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "16015ab18696eed6648e7cee2cfa1371de773a6e41bb1e8067ce7b6eefb6df47",
+      "skillPath": "skills/create-php-attribute/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-policy": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "0c6e86d173658210d628c003e935955e8a538a63cd2076232c32dfbc677c3537",
+      "skillPath": "skills/create-policy/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-request": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "548d5343d812ca7effa8c7ae16b7b8c0f9ef54f0837a9baaf229b32da18792f3",
+      "skillPath": "skills/create-request/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "create-service": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "06c3cb4c65bda9c6e8d3184d1b130e16274f658442ad004e8367569aa930bec2",
+      "skillPath": "skills/create-service/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "debug-composer-conflicts": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "ef58826abee5461ae5a88ac1951e4a5a2ebeef7bc43fa65afee991577e7cda84",
+      "skillPath": "skills/debug-composer-conflicts/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "debug-failing-tests": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "39d3f5ab6e50eb6c4bc0d5d5c767dd10a7beb34768648baa19d4cdd111396f4b",
+      "skillPath": "skills/debug-failing-tests/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "debug-phpstan": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "bda01332860cfa813429e014976706a36176983967fd2f815663479f796f8fed",
+      "skillPath": "skills/debug-phpstan/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "decompose-model": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "0866019b039b3aba801d7e62199c94e3a1d82b0234d2b163e489542454262133",
+      "skillPath": "skills/decompose-model/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "deploying-laravel-cloud": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "2342fb1cced527025d76d0bb6f715fd8a83feaffc641cb09851f66756849a831",
+      "skillPath": "skills/deploying-laravel-cloud/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "design-blade-component": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "2e7d1a027e3730b00ecd085773851be468b38a208c9a3d53852be4d25c49f448",
+      "skillPath": "skills/design-blade-component/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "design-multi-tenant-feature": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "bc164edac071cfff3ce077ce7ed195eb376e796e09ed03d62352c6a44cb7ed0f",
+      "skillPath": "skills/design-multi-tenant-feature/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "filament-development": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "d6a92c560ad3c1dae0d80ce858e026b194ca8913a09ba4077cc45a7166dac2b5",
+      "skillPath": "skills/filament-development/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "filament-shield": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "c7ef92770cdb970e83c8485aa5ada8d365a6716cd5c784d6b3a393b8aab94e3c",
+      "skillPath": "skills/filament-shield/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "fix-github-actions": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "e156da325edac7794f5e798a0dd6770e7c1902b0e1fc25f9a8031b7ad8d0100b",
+      "skillPath": "skills/fix-github-actions/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "format-codebase-pint": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "33b61b5dd481d0ddde1896beaac6224d247dfdc2469affa97f3f090d8433e98a",
+      "skillPath": "skills/format-codebase-pint/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "implement-api-rate-limiting": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "f5d9872f727bf30a6df9bc7db1fade8a3907706aa6e1f14881aa3e4299fa3ac3",
+      "skillPath": "skills/implement-api-rate-limiting/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "implement-import-export": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "3602ab0a9a5e914bc0d00ef1b38afbdcb2e90e2d706f7ddcc95599b23941d5b1",
+      "skillPath": "skills/implement-import-export/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "implement-notifications": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "27e2dd835ca5cd2f80e0f4a8d8ee20a05799c066b0b94cd7515c65e8bf3b5842",
+      "skillPath": "skills/implement-notifications/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "implement-observability": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "cde6d36f2b5447addb7a04d1d91d7a65588b2569cb06326870180ef60e71c06f",
+      "skillPath": "skills/implement-observability/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "implement-permissions": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "1ecb2e5d138289e46927fbf8e2c3f444285531bee167e366493321b85d73daec",
+      "skillPath": "skills/implement-permissions/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "implement-subscription-billing": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "6b719b715c1ef53fbbb8f9f28530a6eb6e30f9fc7548c074453589f0b052df81",
+      "skillPath": "skills/implement-subscription-billing/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "implement-webhooks": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "9b5f27dd4d15f729facc5c11c1c3c3544a7805408475cd0725d0c3145302aacf",
+      "skillPath": "skills/implement-webhooks/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "laravel-best-practices": {
+      "commit": "4a34dda34f54028cca206df945142e0c8784c908",
+      "computedHash": "750bfb1d795364b03c36a8e8ecce942202f945e2619ff2a64df8112059b8122f",
+      "skillPath": "skills/laravel-best-practices/SKILL.md",
+      "source": "AadityaJain-Dev/coding-skills",
+      "sourceType": "github"
+    },
+    "laravel-pennant-feature-flags": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "9ebcf11d30ae26eb6863acb92102e02a12bf06dd25f4f7251ac17c9e5be7f9c7",
+      "skillPath": "skills/laravel-pennant-feature-flags/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "laravel-pulse-monitoring": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "2c333c4851049957da8890475598a7ac4e33ffa1274e81fe60c0d4d88d9a3e96",
+      "skillPath": "skills/laravel-pulse-monitoring/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "laravel-reverb-websockets": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "f50b28ca91ee5b7cdd04e3e9efee2e9c03db55426b8536878f6252a58fe647b0",
+      "skillPath": "skills/laravel-reverb-websockets/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "laravel-update-with-rector": {
+      "commit": "22c7c54d43d91ffe6f56daeb318047afbb0b477f",
+      "computedHash": "68b3e59ad136f56d12bbcd3fbb21100bd0cec8cb3ff95e51b3ae932e3973500d",
+      "skillPath": "skills/laravel-update-with-rector/SKILL.md",
+      "source": "masterfermin02/laravel-agent-skill",
+      "sourceType": "github"
+    },
+    "manage-frontend-styling": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "c887e87a3a23830697767946a85d1cab8457faa101146000c1f671f345269bbe",
+      "skillPath": "skills/manage-frontend-styling/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "manage-localization": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "04f8895f9ff9d053c43e4adf0f173cb1578e5960a73bcddff3284be5b6d4ec3c",
+      "skillPath": "skills/manage-localization/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "php-update-with-rector": {
+      "commit": "22c7c54d43d91ffe6f56daeb318047afbb0b477f",
+      "computedHash": "bbe212507a1f387617cca8ec120999ff6985008aa807406a6eb5094dfbde9e18",
+      "skillPath": "skills/php-update-with-rector/SKILL.md",
+      "source": "masterfermin02/laravel-agent-skill",
+      "sourceType": "github"
+    },
+    "prepare-package-release": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "7f1746502848cfe0dedde25be9b34e25dd20f746701e59646c37f75374d7a5de",
+      "skillPath": "skills/prepare-package-release/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "refactor-business-logic": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "50b3f39c7c5adebf2c09372de5f526d05dc229e4cd74a2a338b4b5bdd7f11f8b",
+      "skillPath": "skills/refactor-business-logic/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "reuse-filament-resources": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "730ad8a7e8c06e1f35e35232c9fd1de89f72e442cd31b4a2bfe7ea01059adebc",
+      "skillPath": "skills/reuse-filament-resources/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "review-accessibility": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "a5cd506c2982c8d29d73f28db72f0a845dc2397d454260a9fa6912fde31015d4",
+      "skillPath": "skills/review-accessibility/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "review-ai-generated-code": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "6b72e9cbe71b10dfc630958dd79a9175f6586268c32eb595a7f60f6bfb54d0e5",
+      "skillPath": "skills/review-ai-generated-code/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "review-feature": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "9197bc1e690a8db89dadd4e2ba7258fc892cccdeabaeda87b03a7506f6d0b837",
+      "skillPath": "skills/review-feature/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "review-open-source-package": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "214c85e1b608d85eb14fd27f78b960f98d554b0abb72b12837977ee586fb1a0d",
+      "skillPath": "skills/review-open-source-package/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "review-package-readme": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "14799f246e865e54200c5424f36ba1f5b9038935662567b4cecf7de12963d288",
+      "skillPath": "skills/review-package-readme/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "review-performance": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "7ce50b6406d22b34aa63a3374adbf6cfdfd6ab81fd24b1a12493642d7cdbbc68",
+      "skillPath": "skills/review-performance/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "review-security": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "be2d98c59b7a159ea01748706bad6d33e68b3f114dc8ba11864d5c2443a4baf0",
+      "skillPath": "skills/review-security/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "review-static-analysis": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "a9d1428e2eb63d5134aebf4454e4ec249d916e6096932e811663686392e79ef9",
+      "skillPath": "skills/review-static-analysis/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "review-tailwind-flux": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "47acd71eeae5a94013238acde1c89d7ababce9fdbbebb3f84f1743fffbbdeaf8",
+      "skillPath": "skills/review-tailwind-flux/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "schedule-artisan-task": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "2d1a7bc53f7141561ec43f63e14a5abc5e2be36632f9067377a642adf22705aa",
+      "skillPath": "skills/schedule-artisan-task/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "write-pest-test": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "dd4ad5e9da457c6480edad11328b591a71d12b85c1d622042053974afa8ced6f",
+      "skillPath": "skills/write-pest-test/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "write-release-notes": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "e9dd27ba2fbdbf3a23260342192cc484d0222af8004d0262cc7e397fa3dc0379",
+      "skillPath": "skills/write-release-notes/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    },
+    "write-tests": {
+      "commit": "1c212bd47040f55a5b9056264d3075ce06998979",
+      "computedHash": "38482a3beb06785b3c6ea0343507bc859638fca21531ce8a81bb0e81b2991f61",
+      "skillPath": "skills/write-tests/SKILL.md",
+      "source": "AlizHarb/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
