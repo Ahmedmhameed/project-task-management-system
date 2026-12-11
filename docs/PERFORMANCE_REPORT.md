@@ -30,6 +30,55 @@ Query counts in this report come from reading the code. They were not measured w
 - **N+1 in list views:** `tasks/index` eager loads `project`. The dashboard's recent tasks do the same. `projects/index` uses `withCount`, not a per-row count.
 - **Pagination:** the web project and task lists and the API task list use `paginate(10)` with `withQueryString()`.
 
+## HTTP load test (local, GET /api/projects)
+
+This section is separate from the PHPUnit measurements in finding 1 (10.05 ms, 133,400 B, 9,387 B). Those numbers come from a test environment and are not part of this table.
+
+Setup:
+
+- Localhost only (127.0.0.1), `php artisan serve` with `PHP_CLI_SERVER_WORKERS=4`, SQLite file database, one user with N projects, no tasks.
+- Before = commit `a0e627d^` (no pagination). After = commit `a0e627d` (15 per page).
+- Load tool: `hey`. Each cell is the median of 3 runs of 30 s, after a 5 s warm-up.
+- Every response was HTTP 200 (0 non-200 in all 12 cells).
+- Latency values are in ms.
+- Raw output was kept outside the repo and is not committed.
+
+| Projects (N) | Concurrency | Server | RPS | p50 | p95 | p99 | Bytes per response |
+|---|---|---|---|---|---|---|---|
+| 50 | 1 | before | 32.6 | 29.7 | 36.5 | 51.1 | 11956 |
+| 50 | 1 | after | 39.4 | 24.7 | 30.5 | 38.0 | 3694 |
+| 50 | 10 | before | 71.6 | 120.3 | 263.4 | 344.1 | 11956 |
+| 50 | 10 | after | 97.8 | 92.3 | 166.1 | 193.8 | 3694 |
+| 50 | 50 | before | 81.1 | 596.6 | 744.0 | 806.7 | 11956 |
+| 50 | 50 | after | 98.8 | 490.1 | 610.6 | 716.7 | 3694 |
+| 1000 | 1 | before | 6.2 | 160.9 | 175.8 | 223.7 | 251730 |
+| 1000 | 1 | after | 41.8 | 23.3 | 26.6 | 37.3 | 3889 |
+| 1000 | 10 | before | 13.2 | 766.0 | 1105.6 | 1304.5 | 251730 |
+| 1000 | 10 | after | 94.3 | 97.1 | 176.0 | 197.3 | 3889 |
+| 1000 | 50 | before | 13.3 | 3716.2 | 3989.9 | 4413.0 | 251730 |
+| 1000 | 50 | after | 88.9 | 542.4 | 667.5 | 917.3 | 3889 |
+
+### Change (after vs before)
+
+Computed from the table above.
+
+| Projects (N) | Concurrency | RPS | p50 | p95 | Bytes per response |
+|---|---|---|---|---|---|
+| 1000 | 1 | +574% | −85.5% | −84.9% | −98.5% |
+| 1000 | 10 | +614% | −87.3% | −84.1% | −98.5% |
+| 1000 | 50 | +568% | −85.4% | −83.3% | −98.5% |
+| 50 | 1 | +20.9% | −16.8% | −16.4% | −69.1% |
+| 50 | 10 | +36.6% | −23.3% | −36.9% | −69.1% |
+| 50 | 50 | +21.8% | −17.9% | −17.9% | −69.1% |
+
+### Limitations
+
+- One local machine; load generator and server share the CPU; no network latency.
+- SQLite, `APP_DEBUG=true` and `APP_ENV=local` from `.env.example`.
+- Only the single-page request without `?page=`; zero tasks per project.
+- Run-to-run spread, CPU and memory use during load were not measured.
+- Other endpoints (dashboard, project show) were not measured.
+
 ## Not verified
 
 - Index impact on query plans (needs seed data and `EXPLAIN`; see `DATABASE_REPORT.md`).
