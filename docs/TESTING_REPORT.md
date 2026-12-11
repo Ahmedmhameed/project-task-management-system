@@ -15,7 +15,7 @@
 | After the API delete fix (`ec2cc8e`), with its regression test | 89 passed, 206 assertions |
 | After the API project pagination fix code (`a0e627d`) | 89 passed, 206 assertions |
 | After the pagination regression test (`3209711`) | 90 passed, 214 assertions |
-| Current code (`41ca3dc`), SQLite in memory | 90 passed, 214 assertions |
+| Current code (`024b518`), SQLite in memory | 90 passed, 214 assertions |
 
 The suite uses SQLite in memory. Foreign-key enforcement is on by default in `config/database.php`, which is why the delete regression test reproduces the production error.
 
