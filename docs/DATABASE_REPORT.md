@@ -32,7 +32,7 @@ Other items are design and data-integrity concerns, and they are not yet measure
 ## Not verified
 
 - Index behaviour on PostgreSQL. The first measurement (SQLite) and the second (MySQL 8) are both below.
-- Behaviour for a user with very few tasks (see the limitations below).
+- Behaviour for a user with very few tasks. This only mattered for the `created_at` index, which was later removed, so it was not measured.
 
 ## Verified directly
 
@@ -88,7 +88,7 @@ Tried and removed:
 
 ### Limitations
 
-- Q5-Q7 on SQLite no longer have an index for the sort after the `created_at` index was removed. Their times are back to the baseline (about 52, 52 and 32 ms).
+- Q5-Q7 on SQLite no longer have an index for the sort after the `created_at` index was removed. Their medians are back to the baseline: 51.775, 51.975 and 31.73 ms (SQLite, measured after the removal).
 - Search by title or description (`LIKE '%...%'`) cannot use any of these indexes and was not measured.
 - SQLite versus MySQL/PostgreSQL: the plan output format (`SCAN`/`SEARCH`) is SQLite only. MySQL (InnoDB) creates an index on a foreign key column automatically, SQLite and PostgreSQL do not. So on MySQL the `project_id` queries may already have used an index before this migration, and the gain from `(project_id, status)` there is not known. The planner may also choose different plans. The MySQL measurement is in the section "MySQL 8 (local)" below.
 
@@ -255,6 +255,10 @@ How "before" was made: the same SQL with `IGNORE INDEX (tasks_project_id_status_
 | Q11 projects withCount(tasks) p15 | ALL, key=NULL, rows=99507, Using filesort | ref, key=tasks_project_id_status_index, rows=101, Using filesort | 346.463 / 1.243 | 379.815 / 1.794 | -99.6% |
 | Q12 project tasks()->exists() | ALL, key=NULL, rows=99507 | ref, key=tasks_project_id_status_index, rows=100 | 0.473 / 0.455 | 0.833 / 0.831 | -3.8% |
 
+The timings were taken before `tasks_created_at_index` was removed. No MySQL plan used that index, so the plans for Q1–Q12 are expected to be unchanged, but the timings were not re-measured after removal.
+
+Status split in the local MySQL data (verified by count): 39,828 Pending, 30,068 In Progress, 30,104 Completed. `due_date` is null in 9,941 tasks and `project_id` in 981.
+
 Run-to-run spread on MySQL was not measured (one run per state), so small differences, such as Q12, are within noise.
 
 Full `EXPLAIN FORMAT=TRADITIONAL` output:
@@ -375,4 +379,4 @@ Q12 project tasks()->exists()
 1. The index migration could not be rolled back on MySQL. The foreign key on `tasks.project_id` needs an index that starts with `project_id`, and the composite index was the only one. Fixed in `96adb43` (`down()` drops the foreign key, then the indexes, then recreates the foreign key).
 2. Seeding failed with `SQLSTATE[22007]: Invalid datetime format: 1292 Incorrect datetime value: '2026-03-28 02:57:27' for column 'created_at'` in the local MySQL session, whose time zone was `SYSTEM`. The column is a `TIMESTAMP`. Fix: the connection time zone was set to `+00:00` in `14accb7`. The cause (a `TIMESTAMP` value falling in a daylight-saving gap of the session time zone) was not reproduced directly. The fix was verified only by a successful seeding run with session time zone `+00:00`.
 
-3. The local MySQL database still contains `tasks_created_at_index`, created before the index was removed from the migration. It stays until the database is rebuilt with `migrate:fresh`. Nothing was changed on the local MySQL database for this edit.
+3. The local MySQL database was rebuilt with `migrate:fresh` using the edited migration and verified with `SHOW INDEX FROM tasks`. It lists `PRIMARY` and `tasks_project_id_status_index` (`project_id`, `status`). `tasks_created_at_index` is absent. The composite index also covers the foreign key on `project_id`, so there is no separate foreign-key index.
