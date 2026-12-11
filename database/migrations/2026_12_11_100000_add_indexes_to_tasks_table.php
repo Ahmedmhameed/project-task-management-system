@@ -17,8 +17,12 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('tasks', function (Blueprint $table) {
-            $table->dropIndex('tasks_project_id_status_index');
+            // MySQL needs an index starting with project_id to back the foreign key,
+            // so drop the foreign key first and recreate it after the indexes are gone.
+            $table->dropForeign(['project_id']);
             $table->dropIndex('tasks_created_at_index');
+            $table->dropIndex('tasks_project_id_status_index');
+            $table->foreign('project_id')->references('id')->on('projects')->restrictOnDelete();
         });
     }
 };

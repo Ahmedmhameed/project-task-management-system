@@ -20,7 +20,7 @@ Other items are design and data-integrity concerns, and they are not yet measure
 | 2 | `projects.user_id` is nullable with `nullOnDelete`. Deleting a user leaves their projects with no owner, and they become unreachable through any user query. | Confirmed. Evidence: migration `2026_12_10_052111`, lines 13-17, and `ProfileController.php:53`. | Medium | Open. Proposed: make the column non-nullable after backfilling, and use `cascadeOnDelete` or delete the user's projects explicitly. |
 | 3 | `tasks.project_id` is nullable. Tasks with no project are hidden by every `whereHas('project')` query and by the dashboard. | Confirmed. Evidence: migration `2026_12_08_062113`, line 16. | Medium | Open. Proposed: make it non-nullable after backfilling. |
 | 4 | Migration default for `tasks.status` is `'pending'`, but the application uses `'Pending'`, `'In Progress'` and `'Completed'`. Tasks created with the default do not appear in any dashboard count. | Confirmed. No application path uses the default, because every create path sends `status`. On MySQL with the default collation the comparison is case-insensitive, so the difference shows only on SQLite. | Low | Open. Proposed: a backed `TaskStatus` enum used by the model cast, validation, migration default and dashboard. |
-| 5 | No index on `tasks.project_id`, `status` or `created_at`. The task list filters by status and project and sorts by `created_at`. | Confirmed by `EXPLAIN QUERY PLAN` on 100,000 tasks (SQLite): every task query was a full `SCAN tasks`. See "Query plan measurement" below. | Medium | Fixed by migration `2026_12_11_100000_add_indexes_to_tasks_table.php`: `tasks(project_id, status)` and `tasks(created_at)`. A `status` index was tried and removed. Not checked on MySQL. |
+| 5 | No index on `tasks.project_id`, `status` or `created_at`. The task list filters by status and project and sorts by `created_at`. | Confirmed by `EXPLAIN QUERY PLAN` on 100,000 tasks (SQLite): every task query was a full `SCAN tasks`. See "Query plan measurement" below. | Medium | Fixed by migration `2026_12_11_100000_add_indexes_to_tasks_table.php`: `tasks(project_id, status)` and `tasks(created_at)`. A `status` index was tried and removed. Query plans not checked on MySQL. Migration up/down checked on MySQL (see below). |
 | 6 | Status strings are hard-coded in several places (controllers, form request, dashboard, views). | Reported by the skills. | Low | Open. Same fix as finding 4. |
 
 ## Test database configuration
@@ -90,6 +90,14 @@ Tried and removed:
 - Q5-Q7 use the `created_at` index to avoid a sort. This is fast when the user owns a reasonable share of all tasks (user 1 owns about 1%). A user with very few tasks would make the scan walk much of the index before finding 10 rows. This case was not measured.
 - Search by title or description (`LIKE '%...%'`) cannot use any of these indexes and was not measured.
 - SQLite versus MySQL/PostgreSQL: the plan output format (`SCAN`/`SEARCH`) is SQLite only. MySQL (InnoDB) creates an index on a foreign key column automatically, SQLite and PostgreSQL do not. So on MySQL the `project_id` queries may already have used an index before this migration, and the gain from `(project_id, status)` there is not known. The planner may also choose different plans. No MySQL measurement was made.
+
+### MySQL: rollback of the index migration
+
+The first version of `down()` only dropped the two indexes. On MySQL, `migrate:rollback` failed, because the foreign key `tasks_project_id_foreign` needs an index that starts with `project_id`, and `tasks_project_id_status_index` was the only one (MySQL had dropped the foreign key's own implicit index when the composite index was added). SQLite does not enforce this, so the SQLite-based tests and measurements did not show it.
+
+Fix: `down()` now drops the foreign key, drops both indexes, then recreates the foreign key with `restrictOnDelete()`. Checked on local MySQL with `migrate:rollback`, `migrate`, `migrate:rollback`, `migrate`: all succeeded. After the last `migrate`, `SHOW INDEX FROM tasks` lists `PRIMARY`, `tasks_project_id_status_index` and `tasks_created_at_index`, and the foreign key is `tasks_project_id_foreign` with `RESTRICT` on delete. `php artisan test`: 90 passed. This checks the migration only. Query plans and timings on MySQL were still not measured.
+
+Note: all existing migrations were in batch 1, so `migrate:rollback` rolled back every table, not only this migration.
 
 ### Full EXPLAIN QUERY PLAN output
 
