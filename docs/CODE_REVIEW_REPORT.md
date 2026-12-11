@@ -20,7 +20,7 @@
 | 3 | The web task index reads `status`, `project_id` and `search` from the request without validation. The API validates the same filters. | Confirmed in the code | Low | Open. Proposed: an index request class shared by the web and API. |
 | 4 | `create()` reads `project_id` with the global `request()` helper instead of the injected `$request`. The selected value is not checked against the user's projects. | Confirmed in the code. Only affects the form's default selection. | Low | Open. |
 | 5 | The API controllers validate inline. These rules duplicate the form requests, and the status list is repeated in several places. | Confirmed in the code | Low | Open. Proposed: shared form requests and a `TaskStatus` enum. |
-| 6 | Status values are magic strings, and the migration default (`'pending'`) differs in case from the values the application uses. | Reported by the skills. The case mismatch is covered in `DATABASE_REPORT.md`. | Medium | Open. |
+| 6 | Status values are magic strings, and the migration default (`'pending'`) differs in case from the values the application uses. | Confirmed; see `DATABASE_REPORT.md` item 4. | Low | Open. |
 | 7 | The API returns raw Eloquent models through `response()->json()`, with no API Resources and no versioning. The login response returns the whole user. | Confirmed in the code | Low | Open. Proposed: `ProjectResource` and `TaskResource`. |
 | 8 | API controller methods have no return types. | Confirmed in the code | Info | Open. |
 | 9 | Lazy loading is not guarded in `AppServiceProvider`. | Confirmed in the code | Info | Open. Covered in `PERFORMANCE_REPORT.md`. |

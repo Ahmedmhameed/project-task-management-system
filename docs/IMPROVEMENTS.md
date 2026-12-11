@@ -13,9 +13,9 @@ Measurements are taken from the test suite and the local environment (SQLite in-
 
 ## Not yet addressed
 
-- Dashboard issues the same count query repeatedly (not measured yet).
+- Dashboard issues five different count queries (`DashboardController.php:21-36`). 8 queries measured in total. Not fixed.
 - Missing index on `tasks(project_id, status)` (needs seed data and `EXPLAIN` before and after).
-- API login timing difference for unknown emails (not measured; the review estimate is unconfirmed).
+- API login timing difference for unknown emails. Confirmed (Low) as SEC-5 in `SECURITY_REPORT.md`. Timing measured with `BCRYPT_ROUNDS=12` forced: unknown email 1.73 ms versus known email with a wrong password 326.73 ms (median of 30). Not fixed.
 - Authorization is enforced through query scoping and no policies exist (design concern, no current bypass found).
 
 ## Test suite

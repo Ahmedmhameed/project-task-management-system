@@ -4,7 +4,7 @@
 
 - Skills used: `review-performance`, `review-static-analysis`, `review-feature` (read-only).
 - Focus: foreign keys and delete behaviour, nullable columns, indexes, default values, and test database configuration.
-- Method: code reading of migrations and models. The foreign-key constraint on `tasks.project_id` and the test database configuration were checked directly. Other items come from the skill reports and are marked as such.
+- Method: every item was checked against code, migrations, or tests. Commands used: `cat -n` on the migrations in `database/migrations/` (findings 2, 3, 4, and the absence of any index migration for finding 5), `grep -n "foreign_key" config/database.php` and `grep -n "env " phpunit.xml` (test database configuration), `git show --stat ec2cc8e` and `php artisan test` (finding 1), and `grep` over the controllers and form requests for the hard-coded status strings (finding 6).
 
 ## Summary
 

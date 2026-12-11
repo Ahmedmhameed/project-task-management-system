@@ -11,6 +11,7 @@
 | Run | Result |
 |---|---|
 | Before any changes (`37bbadf`) | 88 passed, 204 assertions, 3.4 s |
+| `37bbadf` with the new delete test, before the fix | 88 passed, 1 failed; failed run assertion count not recorded |
 | After the API delete fix (`ec2cc8e`), with its regression test | 89 passed, 206 assertions |
 | After the API project pagination fix code (`a0e627d`) | 89 passed, 206 assertions |
 | After the pagination regression test (`3209711`) | 90 passed, 214 assertions |
