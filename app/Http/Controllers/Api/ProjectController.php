@@ -11,14 +11,20 @@ class ProjectController extends Controller
     // Get all projects belonging to the authenticated user
     public function index(Request $request)
     {
-        $projects = $request->user()
+        $paginator = $request->user()
             ->projects()
             ->withCount('tasks')
             ->latest()
-            ->get();
+            ->paginate(15);
 
         return response()->json([
-            'projects' => $projects,
+            'projects' => $paginator->items(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
         ], 200);
     }
 
