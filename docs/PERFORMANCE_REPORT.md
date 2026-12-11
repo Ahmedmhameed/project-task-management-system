@@ -81,8 +81,9 @@ Computed from the table above.
 
 ## Not verified
 
-- Index impact on query plans (needs seed data and `EXPLAIN`; see `DATABASE_REPORT.md`).
-- The time of the open items (2, 4 and 6).
+- Index impact on query plans: measured on SQLite with 100,000 tasks (see `DATABASE_REPORT.md`, item 5). Median times fell from 53 to 1.3 ms (dashboard recent tasks), 54 to 2.8 ms (task list), 17 to 0.7 ms (project filter), and 183 to 0.8 ms (projects list with task counts). Dashboard counts fell by 19-31% but remain full index scans, and `exists()` on a project did not change. Not measured on MySQL or PostgreSQL, and not measured for users with few tasks.
+
+- Response time of open items 2 (project page loads all tasks), 4 (unbounded project dropdowns) and 6 (`LIKE '%…%'` search): not measured. The HTTP load test covered only `GET /api/projects`.
 
 ## Suggested order for the next changes
 

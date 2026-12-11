@@ -20,7 +20,7 @@ Other items are design and data-integrity concerns, and they are not yet measure
 | 2 | `projects.user_id` is nullable with `nullOnDelete`. Deleting a user leaves their projects with no owner, and they become unreachable through any user query. | Confirmed. Evidence: migration `2026_12_10_052111`, lines 13-17, and `ProfileController.php:53`. | Medium | Open. Proposed: make the column non-nullable after backfilling, and use `cascadeOnDelete` or delete the user's projects explicitly. |
 | 3 | `tasks.project_id` is nullable. Tasks with no project are hidden by every `whereHas('project')` query and by the dashboard. | Confirmed. Evidence: migration `2026_12_08_062113`, line 16. | Medium | Open. Proposed: make it non-nullable after backfilling. |
 | 4 | Migration default for `tasks.status` is `'pending'`, but the application uses `'Pending'`, `'In Progress'` and `'Completed'`. Tasks created with the default do not appear in any dashboard count. | Confirmed. No application path uses the default, because every create path sends `status`. On MySQL with the default collation the comparison is case-insensitive, so the difference shows only on SQLite. | Low | Open. Proposed: a backed `TaskStatus` enum used by the model cast, validation, migration default and dashboard. |
-| 5 | No index on `tasks.status` or `created_at`. The task list filters by status and sorts by `created_at`. | Reported by the skill. Not measured. | Low | Open. Needs seed data and `EXPLAIN` before and after. Proposed: composite indexes such as `tasks(project_id, status)` and `tasks(project_id, created_at)`. |
+| 5 | No index on `tasks.project_id`, `status` or `created_at`. The task list filters by status and project and sorts by `created_at`. | Confirmed by `EXPLAIN QUERY PLAN` on 100,000 tasks (SQLite): every task query was a full `SCAN tasks`. See "Query plan measurement" below. | Medium | Fixed by migration `2026_12_11_100000_add_indexes_to_tasks_table.php`: `tasks(project_id, status)` and `tasks(created_at)`. A `status` index was tried and removed. Not checked on MySQL. |
 | 6 | Status strings are hard-coded in several places (controllers, form request, dashboard, views). | Reported by the skills. | Low | Open. Same fix as finding 4. |
 
 ## Test database configuration
@@ -31,7 +31,8 @@ Other items are design and data-integrity concerns, and they are not yet measure
 
 ## Not verified
 
-- The index impact on query plans (no `EXPLAIN` run on realistic data).
+- Index behaviour on MySQL or PostgreSQL. All plans and timings below are SQLite only.
+- Behaviour for a user with very few tasks (see the limitations below).
 
 ## Verified directly
 
@@ -41,4 +42,185 @@ Other items are design and data-integrity concerns, and they are not yet measure
 
 1. Findings 2 and 3 together: make the foreign keys explicit and non-nullable, with a data backfill and a migration that checks for orphan rows first.
 2. Finding 4: the `TaskStatus` enum, which also fixes finding 6.
-3. Finding 5: indexes, measured with `EXPLAIN` on seed data of at least tens of thousands of rows.
+3. Finding 5: done on SQLite. Repeat the check on MySQL before deploying.
+
+## Query plan measurement (item 5)
+
+Setup: `database/seeders/LargeDatasetSeeder.php` (`mt_srand(42)`), 100 users, 1,000 projects, 100,000 tasks. Status split: 39,828 Pending, 30,068 In Progress, 30,104 Completed. 9,941 tasks have no `due_date` and 981 have no `project_id`. Two separate SQLite files, one without and one with the migration. PHP 8.4, one local machine. Timing: 5 warm-up runs, then 50 runs, median of `microtime(true)` around the Eloquent call, user 1 (about 1,000 tasks). The SQL for each plan is the SQL Laravel generated, not hand-written.
+
+Status strings: the code and `StoreTaskRequest` use `Pending`, `In Progress`, `Completed`. The migration default is `pending` (see finding 4). The seeder uses the code strings.
+
+### Results
+
+| Query | Used by | Plan before | Plan after | Median before (ms) | Median before, rerun (ms) | Median after (ms) | Change |
+|---|---|---|---|---|---|---|---|
+| Q1 dashboard total count | DashboardController.php:24 | `SCAN tasks` | `SCAN tasks USING COVERING INDEX tasks_project_id_status_index` | 53.034 | 52.981 | 42.755 | -19.4% |
+| Q2 dashboard Pending count | DashboardController.php:26-28 | `SCAN tasks` | `SCAN tasks USING COVERING INDEX tasks_project_id_status_index` | 35.236 | 34.52 | 24.972 | -29.1% |
+| Q3 dashboard In Progress count | DashboardController.php:30-32 | `SCAN tasks` | `SCAN tasks USING COVERING INDEX tasks_project_id_status_index` | 31.387 | 32.771 | 22.558 | -28.1% |
+| Q4 dashboard Completed count | DashboardController.php:34-36 | `SCAN tasks` | `SCAN tasks USING COVERING INDEX tasks_project_id_status_index` | 31.321 | 31.635 | 21.752 | -30.6% |
+| Q5 dashboard recent 5 tasks | DashboardController.php:46-50 | `SCAN tasks` | `SCAN tasks USING INDEX tasks_created_at_index` | 52.704 | 52.492 | 1.258 | -97.6% |
+| Q6 task list page (no filter) | taskController.php:19-40; Api/TaskController.php:32-58 | `SCAN tasks` | `SCAN tasks USING INDEX tasks_created_at_index` | 53.733 | 51.202 | 2.797 | -94.8% |
+| Q7 task list page status filter | taskController.php:30; Api/TaskController.php:48 | `SCAN tasks` | `SCAN tasks USING INDEX tasks_created_at_index` | 31.502 | 30.435 | 12.339 | -60.8% |
+| Q8 task list page project filter | taskController.php:35; Api/TaskController.php:53 | `SCAN tasks` | `SEARCH tasks USING INDEX tasks_project_id_status_index (project_id=?)` | 17.174 | 17.027 | 0.741 | -95.7% |
+| Q9 task list page status+project | taskController.php:30,35; Api/TaskController.php:48,53 | `SCAN tasks` | `SEARCH tasks USING INDEX tasks_project_id_status_index (project_id=? AND status=?)` | 20.099 | 19.495 | 0.71 | -96.5% |
+| Q10 task list count project filter | paginate() count for the Q8 filter | `SCAN tasks` | `SEARCH tasks USING COVERING INDEX tasks_project_id_status_index (project_id=?)` | 16.693 | 15.991 | 0.43 | -97.4% |
+| Q11 projects withCount(tasks) p15 | ProjectController.php:16; Api/ProjectController.php:16; DashboardController.php:40 | `SCAN tasks` | `SEARCH tasks USING COVERING INDEX tasks_project_id_status_index (project_id=?)` | 182.507 | 174.012 | 0.76 | -99.6% |
+| Q12 project tasks()->exists() | ProjectController.php:80; Api/ProjectController.php:89 | `SCAN tasks` | `SEARCH tasks USING INDEX tasks_project_id_status_index (project_id=?)` | 0.442 | 0.459 | 0.436 | -1.4% |
+
+The baseline was run twice. The second run differs from the first by up to 6%, so changes smaller than that are noise.
+
+### Indexes added
+
+- `tasks(project_id, status)`: justified by Q8-Q12, where the baseline plan was `SCAN tasks`. SQLite does not create an index for a foreign key, so `project_id` had none. Q11 is the largest case, because the correlated `count(*)` subquery scanned all of `tasks` for each project.
+- `tasks(created_at)`: justified by Q5-Q7. The baseline plan showed `USE TEMP B-TREE FOR ORDER BY`, and the new plan reads rows already in `created_at` order and stops at the page limit.
+
+Tried and removed:
+
+- `tasks(status)`: the plan used it for Q2-Q4 and Q7 (`SEARCH tasks USING INDEX tasks_status_index (status=?)`), but the times did not drop (Q2 35.2 to 39.2 ms, Q3 31.4 to 32.1 ms, Q4 31.3 to 32.5 ms, Q7 31.5 to 33.1 ms). With it removed, the planner uses the composite index as a covering index for those queries, which was faster.
+- `tasks(due_date)`: no query filters or sorts by `due_date`, and a plan check with the index showed it unused. Not added.
+
+### Queries where the index did not help, or helped only partly
+
+- Q12 (`exists()` on one project): the plan changed to `SEARCH ... USING INDEX`, but the median stayed at 0.44 ms. The baseline scan stops at the first matching row, so there was little to save here.
+- Q1-Q4 (dashboard counts): the plan is still a `SCAN`, now of a covering index. It does not read the table rows, which saves 19-31%, but the work is still proportional to the number of tasks in the table. The `whereHas('project')` query is a correlated subquery per task row, so no index can turn it into a `SEARCH`.
+- Q7 (status filter, no project): improved 61%, but only because `created_at` order lets the scan stop early.
+
+### Limitations
+
+- Q5-Q7 use the `created_at` index to avoid a sort. This is fast when the user owns a reasonable share of all tasks (user 1 owns about 1%). A user with very few tasks would make the scan walk much of the index before finding 10 rows. This case was not measured.
+- Search by title or description (`LIKE '%...%'`) cannot use any of these indexes and was not measured.
+- SQLite versus MySQL/PostgreSQL: the plan output format (`SCAN`/`SEARCH`) is SQLite only. MySQL (InnoDB) creates an index on a foreign key column automatically, SQLite and PostgreSQL do not. So on MySQL the `project_id` queries may already have used an index before this migration, and the gain from `(project_id, status)` there is not known. The planner may also choose different plans. No MySQL measurement was made.
+
+### Full EXPLAIN QUERY PLAN output
+
+```
+Q1 dashboard total count
+  before:
+    SCAN tasks
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+  after:
+    SCAN tasks USING COVERING INDEX tasks_project_id_status_index
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+
+Q2 dashboard Pending count
+  before:
+    SCAN tasks
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+  after:
+    SCAN tasks USING COVERING INDEX tasks_project_id_status_index
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+
+Q3 dashboard In Progress count
+  before:
+    SCAN tasks
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+  after:
+    SCAN tasks USING COVERING INDEX tasks_project_id_status_index
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+
+Q4 dashboard Completed count
+  before:
+    SCAN tasks
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+  after:
+    SCAN tasks USING COVERING INDEX tasks_project_id_status_index
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+
+Q5 dashboard recent 5 tasks
+  before:
+    SCAN tasks
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+    USE TEMP B-TREE FOR ORDER BY
+  after:
+    SCAN tasks USING INDEX tasks_created_at_index
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+
+Q6 task list page (no filter)
+  before:
+    SCAN tasks
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+    USE TEMP B-TREE FOR ORDER BY
+  after:
+    SCAN tasks USING INDEX tasks_created_at_index
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+
+Q7 task list page status filter
+  before:
+    SCAN tasks
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+    USE TEMP B-TREE FOR ORDER BY
+  after:
+    SCAN tasks USING INDEX tasks_created_at_index
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+
+Q8 task list page project filter
+  before:
+    SCAN tasks
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+    USE TEMP B-TREE FOR ORDER BY
+  after:
+    SEARCH tasks USING INDEX tasks_project_id_status_index (project_id=?)
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+    USE TEMP B-TREE FOR ORDER BY
+
+Q9 task list page status+project
+  before:
+    SCAN tasks
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+    USE TEMP B-TREE FOR ORDER BY
+  after:
+    SEARCH tasks USING INDEX tasks_project_id_status_index (project_id=? AND status=?)
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+    USE TEMP B-TREE FOR ORDER BY
+
+Q10 task list count project filter
+  before:
+    SCAN tasks
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+  after:
+    SEARCH tasks USING COVERING INDEX tasks_project_id_status_index (project_id=?)
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH projects USING INTEGER PRIMARY KEY (rowid=?)
+
+Q11 projects withCount(tasks) p15
+  before:
+    SCAN projects
+    CORRELATED SCALAR SUBQUERY 1
+    SCAN tasks
+    USE TEMP B-TREE FOR ORDER BY
+  after:
+    SCAN projects
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH tasks USING COVERING INDEX tasks_project_id_status_index (project_id=?)
+    USE TEMP B-TREE FOR ORDER BY
+
+Q12 project tasks()->exists()
+  before:
+    SCAN CONSTANT ROW
+    SCALAR SUBQUERY 1
+    SCAN tasks
+  after:
+    SCAN CONSTANT ROW
+    SCALAR SUBQUERY 1
+    SEARCH tasks USING INDEX tasks_project_id_status_index (project_id=?)
+
+```
