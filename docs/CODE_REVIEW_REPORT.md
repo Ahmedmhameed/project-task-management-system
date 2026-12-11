@@ -8,7 +8,7 @@
 
 ## Tooling status
 
-- Static analysis is not configured. There is no PHPStan or Larastan in `composer.json`, and no `phpstan.neon`. A type-level scan would catch undefined relations, wrong return types and dead code. Adding one is a recommended follow-up, not part of this audit.
+- Static analysis: PHPStan with Larastan is installed as a dev dependency (`composer.json`). There is no `phpstan.neon` in the repo; the runs used a temporary config covering `app`, `routes` and `database`.
 - The `review-feature` run for this report was done from the code without the skill installed in that environment. Treat its findings as a manual review.
 
 ## Findings
@@ -28,6 +28,7 @@
 | 11 | Leading blank line before `<?php` in the route files. | Confirmed with `od -c` | Low | Fixed in `37bbadf`. |
 | 12 | A stray empty file named `get(['id'` was committed in the root directory. | Confirmed with `git log` | Low | Fixed in `d2895ef`. |
 | 13 | The migration `2026_12_10_052111_add_user_id_to_projects_table.php` has a blank line before `<?php`. Same defect as item 11. Blade files were excluded because they are not PHP headers. | Confirmed in the code | Low | Open. |
+| 14 | `User` used the `MustVerifyEmail` trait (inherited from the framework base class) but did not implement the `Illuminate\Contracts\Auth\MustVerifyEmail` interface. PHPStan flagged `VerifyEmailController.php:22` because `Verified` documents that interface. Type-level issue only: the `Verified` constructor parameter is untyped, so no `TypeError` occurs. The route `verification.verify` is registered and covered by `EmailVerificationTest`. No route uses the `verified` middleware. | Confirmed by reading the code and `Verified.php` | Info | Fixed: `User` now implements the interface. PHPStan level 5 dropped from 9 to 8 errors; tests unchanged. |
 
 ## Checked, no issue found
 
@@ -37,7 +38,7 @@
 
 ## Not verified
 
-- Static analysis could not run, so type-level issues are not covered.
+- PHPStan with Larastan ran at levels 5, 6 and 7. Level 5: 9 errors before, 8 after. Level 6: 28 before, 27 after. Level 7: 28 before, 27 after. Remaining errors are mostly missing generics on model relations (which produce undefined-method reports on `tasks()`), missing return types on API controllers, untyped arrays, three `env()` calls in `LargeDatasetSeeder`, and `ScopeAuthorizable::revoke()` in `Api/AuthController`. Only the first five level-5 errors were checked against the code; the other four were not. The test suite (90 tests) passed before and after the change.
 
 ## Priority
 
