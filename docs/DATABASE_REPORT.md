@@ -20,7 +20,7 @@ Other items are design and data-integrity concerns, and they are not yet measure
 | 2 | `projects.user_id` is nullable with `nullOnDelete`. Deleting a user leaves their projects with no owner, and they become unreachable through any user query. | Confirmed. Evidence: migration `2026_12_10_052111`, lines 13-17, and `ProfileController.php:53`. | Medium | Open. Proposed: make the column non-nullable after backfilling, and use `cascadeOnDelete` or delete the user's projects explicitly. |
 | 3 | `tasks.project_id` is nullable. Tasks with no project are hidden by every `whereHas('project')` query and by the dashboard. | Confirmed. Evidence: migration `2026_12_08_062113`, line 16. | Medium | Open. Proposed: make it non-nullable after backfilling. |
 | 4 | Migration default for `tasks.status` is `'pending'`, but the application uses `'Pending'`, `'In Progress'` and `'Completed'`. Tasks created with the default do not appear in any dashboard count. | Confirmed. No application path uses the default, because every create path sends `status`. On MySQL with the default collation the comparison is case-insensitive, so the difference shows only on SQLite. | Low | Open. Proposed: a backed `TaskStatus` enum used by the model cast, validation, migration default and dashboard. |
-| 5 | No index on `tasks.project_id`, `status` or `created_at`. The task list filters by status and project and sorts by `created_at`. | Confirmed by `EXPLAIN QUERY PLAN` on 100,000 tasks (SQLite): every task query was a full `SCAN tasks`. See "Query plan measurement" below. | Medium | Fixed by migration `2026_12_11_100000_add_indexes_to_tasks_table.php`: `tasks(project_id, status)` and `tasks(created_at)`. A `status` index was tried and removed. Query plans and timings measured on SQLite and on MySQL 8 (see "MySQL 8 (local)" below). Migration up/down checked on MySQL. |
+| 5 | No index on `tasks.project_id`, `status` or `created_at`. The task list filters by status and project and sorts by `created_at`. | Confirmed by `EXPLAIN QUERY PLAN` on 100,000 tasks (SQLite): every task query was a full `SCAN tasks`. See "Query plan measurement" below. | Medium | Fixed by migration `2026_12_11_100000_add_indexes_to_tasks_table.php`: `tasks(project_id, status)` only. A `status` index and a `created_at` index were tried and removed (`created_at`: not used by MySQL). Query plans and timings measured on SQLite and on MySQL 8 (see "MySQL 8 (local)" below). Migration up/down checked on MySQL. |
 | 6 | Status strings are hard-coded in several places (controllers, form request, dashboard, views). | Reported by the skills. | Low | Open. Same fix as finding 4. |
 
 ## Test database configuration
@@ -72,9 +72,10 @@ The baseline was run twice. The second run differs from the first by up to 6%, s
 ### Indexes added
 
 - `tasks(project_id, status)`: justified by Q8-Q12, where the baseline plan was `SCAN tasks`. SQLite does not create an index for a foreign key, so `project_id` had none. Q11 is the largest case, because the correlated `count(*)` subquery scanned all of `tasks` for each project.
-- `tasks(created_at)`: justified by Q5-Q7. The baseline plan showed `USE TEMP B-TREE FOR ORDER BY`, and the new plan reads rows already in `created_at` order and stops at the page limit.
 
 Tried and removed:
+
+- `tasks(created_at)`: on SQLite the plan used it for Q5-Q7 (`SCAN tasks USING INDEX tasks_created_at_index`, no temp b-tree), and the timings in the table above were measured with it. It was removed because MySQL 8.0.46 did not use it for any of Q1-Q12 (see "MySQL 8 (local)"), so it only added write cost on the project's real database. Re-measured on SQLite after removal (same data, same method, Q5-Q7 only): Q5 51.775 ms, Q6 51.975 ms, Q7 31.73 ms, all back to `SCAN tasks` with `USE TEMP B-TREE FOR ORDER BY`. So the SQLite gains for Q5-Q7 in the table (1.258, 2.797 and 12.339 ms) came only from this index and are gone. Q1-Q4 and Q8-Q12 were not re-measured after the removal; their plans did not use the `created_at` index.
 
 - `tasks(status)`: the plan used it for Q2-Q4 and Q7 (`SEARCH tasks USING INDEX tasks_status_index (status=?)`), but the times did not drop (Q2 35.2 to 39.2 ms, Q3 31.4 to 32.1 ms, Q4 31.3 to 32.5 ms, Q7 31.5 to 33.1 ms). With it removed, the planner uses the composite index as a covering index for those queries, which was faster.
 - `tasks(due_date)`: no query filters or sorts by `due_date`, and a plan check with the index showed it unused. Not added.
@@ -83,11 +84,11 @@ Tried and removed:
 
 - Q12 (`exists()` on one project): the plan changed to `SEARCH ... USING INDEX`, but the median stayed at 0.44 ms. The baseline scan stops at the first matching row, so there was little to save here.
 - Q1-Q4 (dashboard counts): the plan is still a `SCAN`, now of a covering index. It does not read the table rows, which saves 19-31%, but the work is still proportional to the number of tasks in the table. The `whereHas('project')` query is a correlated subquery per task row, so no index can turn it into a `SEARCH`.
-- Q7 (status filter, no project): improved 61%, but only because `created_at` order lets the scan stop early.
+- Q7 (status filter, no project): improved 61% in that run, but only because `created_at` order let the scan stop early. This index was later removed (see "Tried and removed").
 
 ### Limitations
 
-- Q5-Q7 use the `created_at` index to avoid a sort. This is fast when the user owns a reasonable share of all tasks (user 1 owns about 1%). A user with very few tasks would make the scan walk much of the index before finding 10 rows. This case was not measured.
+- Q5-Q7 on SQLite no longer have an index for the sort after the `created_at` index was removed. Their times are back to the baseline (about 52, 52 and 32 ms).
 - Search by title or description (`LIKE '%...%'`) cannot use any of these indexes and was not measured.
 - SQLite versus MySQL/PostgreSQL: the plan output format (`SCAN`/`SEARCH`) is SQLite only. MySQL (InnoDB) creates an index on a foreign key column automatically, SQLite and PostgreSQL do not. So on MySQL the `project_id` queries may already have used an index before this migration, and the gain from `(project_id, status)` there is not known. The planner may also choose different plans. The MySQL measurement is in the section "MySQL 8 (local)" below.
 
@@ -95,7 +96,7 @@ Tried and removed:
 
 The first version of `down()` only dropped the two indexes. On MySQL, `migrate:rollback` failed, because the foreign key `tasks_project_id_foreign` needs an index that starts with `project_id`, and `tasks_project_id_status_index` was the only one (MySQL had dropped the foreign key's own implicit index when the composite index was added). SQLite does not enforce this, so the SQLite-based tests and measurements did not show it.
 
-Fix: `down()` now drops the foreign key, drops both indexes, then recreates the foreign key with `restrictOnDelete()`. Checked on local MySQL with `migrate:rollback`, `migrate`, `migrate:rollback`, `migrate`: all succeeded. After the last `migrate`, `SHOW INDEX FROM tasks` lists `PRIMARY`, `tasks_project_id_status_index` and `tasks_created_at_index`, and the foreign key is `tasks_project_id_foreign` with `RESTRICT` on delete. `php artisan test`: 90 passed. 
+Fix: `down()` now drops the foreign key, drops both indexes, then recreates the foreign key with `restrictOnDelete()`. Checked on local MySQL with `migrate:rollback`, `migrate`, `migrate:rollback`, `migrate`: all succeeded. After the last `migrate` (with the migration as it was then), `SHOW INDEX FROM tasks` listed `PRIMARY`, `tasks_project_id_status_index` and `tasks_created_at_index`, and the foreign key is `tasks_project_id_foreign` with `RESTRICT` on delete. `php artisan test`: 90 passed. 
 
 Note: all existing migrations were in batch 1, so `migrate:rollback` rolled back every table, not only this migration.
 
@@ -235,7 +236,7 @@ Q12 project tasks()->exists()
 
 ### MySQL 8 (local)
 
-Measured on MySQL 8.0.46 (Ubuntu 24.04 package), local, session time zone `+00:00`. Data: 101 users, 1,000 projects, 100,000 tasks (seeded with the seeder in this repo). The queries are the same Q1-Q12 as above, captured from Laravel with `DB::enableQueryLog()` (user_id 2, project_id 1, same for every run). Timing: 5 warm-up runs, then 50 runs, `microtime(true)` around `DB::select()`, median and p95. The tasks table has these indexes: `PRIMARY`, `tasks_project_id_status_index`, `tasks_created_at_index`. There is no separate foreign-key index.
+Measured on MySQL 8.0.46 (Ubuntu 24.04 package), local, session time zone `+00:00`. Data: 101 users, 1,000 projects, 100,000 tasks (seeded with the seeder in this repo). The queries are the same Q1-Q12 as above, captured from Laravel with `DB::enableQueryLog()` (user_id 2, project_id 1, same for every run). Timing: 5 warm-up runs, then 50 runs, `microtime(true)` around `DB::select()`, median and p95. At the time of this measurement the tasks table had these indexes: `PRIMARY`, `tasks_project_id_status_index`, `tasks_created_at_index` (the last was removed from the migration afterwards). There is no separate foreign-key index.
 
 How "before" was made: the same SQL with `IGNORE INDEX (tasks_project_id_status_index, tasks_created_at_index)` on `tasks`. This is a simulation. No index was dropped and no data was written. It is not the real pre-migration state, see "What this does not show" below.
 
@@ -360,7 +361,7 @@ Q12 project tasks()->exists()
 #### What the MySQL plans show
 
 - `tasks_project_id_status_index` is used by every query Q1-Q12 in the "after" state. MySQL turns the `whereHas` subquery into a join that starts from `projects` (by `user_id`) and then looks up `tasks` by `project_id`. SQLite (above) scanned `tasks` and probed `projects` per row, so the plans differ.
-- `tasks_created_at_index` was not used by any query on MySQL. Q5-Q7 show `Using temporary; Using filesort` in the "after" state. Their time still fell because the `project_id` index limits the rows to be sorted (about 1,000 tasks for this user), not because of `created_at`. On this evidence the `created_at` index has no measured use on MySQL. It was left in place, since this run did not change migrations.
+- `tasks_created_at_index` was not used by any query on MySQL. Q5-Q7 show `Using temporary; Using filesort` in the "after" state. Their time still fell because the `project_id` index limits the rows to be sorted (about 1,000 tasks for this user), not because of `created_at`. On this evidence the `created_at` index has no measured use on MySQL. It was removed from the migration afterwards, and the MySQL timings in this section were not re-measured without it. Since no plan used it, the timings are not expected to change, but that was not checked.
 - Q12 (`exists()`): the plan changed from `ALL` to `ref ... Using index`, but the time did not change (0.473 to 0.455 ms, within noise). The full scan stops at the first matching row (project 1 has tasks early in the table).
 
 #### What this does not show
@@ -372,4 +373,6 @@ Q12 project tasks()->exists()
 ### MySQL findings
 
 1. The index migration could not be rolled back on MySQL. The foreign key on `tasks.project_id` needs an index that starts with `project_id`, and the composite index was the only one. Fixed in `96adb43` (`down()` drops the foreign key, then the indexes, then recreates the foreign key).
-2. Seeding failed with error 1292 on a `TIMESTAMP` column in the local MySQL session, whose time zone was `SYSTEM`. Fixed by setting the connection time zone to `+00:00` in `14accb7`. The cause is not fully proven. A daylight-saving gap time in the local zone is the likely explanation, and the error did not occur again after the change, but it was not reproduced on purpose.
+2. Seeding failed with `SQLSTATE[22007]: Invalid datetime format: 1292 Incorrect datetime value: '2026-03-28 02:57:27' for column 'created_at'` in the local MySQL session, whose time zone was `SYSTEM`. The column is a `TIMESTAMP`. Fix: the connection time zone was set to `+00:00` in `14accb7`. The cause (a `TIMESTAMP` value falling in a daylight-saving gap of the session time zone) was not reproduced directly. The fix was verified only by a successful seeding run with session time zone `+00:00`.
+
+3. The local MySQL database still contains `tasks_created_at_index`, created before the index was removed from the migration. It stays until the database is rebuilt with `migrate:fresh`. Nothing was changed on the local MySQL database for this edit.
