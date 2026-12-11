@@ -181,4 +181,26 @@ class ProjectApiTest extends TestCase
         $response->assertStatus(409);
         $this->assertDatabaseHas('projects', ['id' => $project->id]);
     }
+
+    public function test_api_project_list_is_paginated(): void
+    {
+        for ($i = 1; $i <= 20; $i++) {
+            $this->user->projects()->create([
+                'name' => "Paged Project {$i}",
+                'description' => "Description {$i}.",
+            ]);
+        }
+
+        $this->getJson('/api/projects')
+            ->assertOk()
+            ->assertJsonCount(15, 'projects')
+            ->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('meta.per_page', 15)
+            ->assertJsonPath('meta.total', 20);
+
+        $this->getJson('/api/projects?page=2')
+            ->assertOk()
+            ->assertJsonCount(5, 'projects');
+    }
 }
