@@ -81,7 +81,7 @@ Computed from the table above.
 
 ## Not verified
 
-- Index impact on query plans: measured on SQLite with 100,000 tasks (see `DATABASE_REPORT.md`, item 5). Median times fell from 53 to 1.3 ms (dashboard recent tasks), 54 to 2.8 ms (task list), 17 to 0.7 ms (project filter), and 183 to 0.8 ms (projects list with task counts). Dashboard counts fell by 19-31% but remain full index scans, and `exists()` on a project did not change. Not measured on MySQL or PostgreSQL, and not measured for users with few tasks.
+- Index impact on query plans: measured on SQLite and on local MySQL 8.0.46 with 100,000 tasks (see `DATABASE_REPORT.md`, item 5). SQLite medians fell from 53 to 1.3 ms (dashboard recent tasks) and from 183 to 0.8 ms (projects list with task counts). On MySQL, with the two new indexes ignored to simulate the old state, medians fell from 202.725 to 4.572 ms (dashboard recent tasks), 197.639 to 4.762 ms (task list), 104.953 to 0.978 ms (project filter) and 346.463 to 1.243 ms (projects list with task counts). The MySQL "before" is a simulation: MySQL already has an automatic foreign-key index on `project_id`, so the real gain from this migration is smaller and was not measured. `tasks_created_at_index` was not used by any query on MySQL. `exists()` on a project did not change. Not measured: PostgreSQL, users with few tasks, run-to-run spread on MySQL.
 
 - Response time of open items 2 (project page loads all tasks), 4 (unbounded project dropdowns) and 6 (`LIKE '%…%'` search): not measured. The HTTP load test covered only `GET /api/projects`.
 

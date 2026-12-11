@@ -20,7 +20,7 @@ Other items are design and data-integrity concerns, and they are not yet measure
 | 2 | `projects.user_id` is nullable with `nullOnDelete`. Deleting a user leaves their projects with no owner, and they become unreachable through any user query. | Confirmed. Evidence: migration `2026_12_10_052111`, lines 13-17, and `ProfileController.php:53`. | Medium | Open. Proposed: make the column non-nullable after backfilling, and use `cascadeOnDelete` or delete the user's projects explicitly. |
 | 3 | `tasks.project_id` is nullable. Tasks with no project are hidden by every `whereHas('project')` query and by the dashboard. | Confirmed. Evidence: migration `2026_12_08_062113`, line 16. | Medium | Open. Proposed: make it non-nullable after backfilling. |
 | 4 | Migration default for `tasks.status` is `'pending'`, but the application uses `'Pending'`, `'In Progress'` and `'Completed'`. Tasks created with the default do not appear in any dashboard count. | Confirmed. No application path uses the default, because every create path sends `status`. On MySQL with the default collation the comparison is case-insensitive, so the difference shows only on SQLite. | Low | Open. Proposed: a backed `TaskStatus` enum used by the model cast, validation, migration default and dashboard. |
-| 5 | No index on `tasks.project_id`, `status` or `created_at`. The task list filters by status and project and sorts by `created_at`. | Confirmed by `EXPLAIN QUERY PLAN` on 100,000 tasks (SQLite): every task query was a full `SCAN tasks`. See "Query plan measurement" below. | Medium | Fixed by migration `2026_12_11_100000_add_indexes_to_tasks_table.php`: `tasks(project_id, status)` and `tasks(created_at)`. A `status` index was tried and removed. Query plans not checked on MySQL. Migration up/down checked on MySQL (see below). |
+| 5 | No index on `tasks.project_id`, `status` or `created_at`. The task list filters by status and project and sorts by `created_at`. | Confirmed by `EXPLAIN QUERY PLAN` on 100,000 tasks (SQLite): every task query was a full `SCAN tasks`. See "Query plan measurement" below. | Medium | Fixed by migration `2026_12_11_100000_add_indexes_to_tasks_table.php`: `tasks(project_id, status)` and `tasks(created_at)`. A `status` index was tried and removed. Query plans and timings measured on SQLite and on MySQL 8 (see "MySQL 8 (local)" below). Migration up/down checked on MySQL. |
 | 6 | Status strings are hard-coded in several places (controllers, form request, dashboard, views). | Reported by the skills. | Low | Open. Same fix as finding 4. |
 
 ## Test database configuration
@@ -31,7 +31,7 @@ Other items are design and data-integrity concerns, and they are not yet measure
 
 ## Not verified
 
-- Index behaviour on MySQL or PostgreSQL. All plans and timings below are SQLite only.
+- Index behaviour on PostgreSQL. The first measurement (SQLite) and the second (MySQL 8) are both below.
 - Behaviour for a user with very few tasks (see the limitations below).
 
 ## Verified directly
@@ -89,13 +89,13 @@ Tried and removed:
 
 - Q5-Q7 use the `created_at` index to avoid a sort. This is fast when the user owns a reasonable share of all tasks (user 1 owns about 1%). A user with very few tasks would make the scan walk much of the index before finding 10 rows. This case was not measured.
 - Search by title or description (`LIKE '%...%'`) cannot use any of these indexes and was not measured.
-- SQLite versus MySQL/PostgreSQL: the plan output format (`SCAN`/`SEARCH`) is SQLite only. MySQL (InnoDB) creates an index on a foreign key column automatically, SQLite and PostgreSQL do not. So on MySQL the `project_id` queries may already have used an index before this migration, and the gain from `(project_id, status)` there is not known. The planner may also choose different plans. No MySQL measurement was made.
+- SQLite versus MySQL/PostgreSQL: the plan output format (`SCAN`/`SEARCH`) is SQLite only. MySQL (InnoDB) creates an index on a foreign key column automatically, SQLite and PostgreSQL do not. So on MySQL the `project_id` queries may already have used an index before this migration, and the gain from `(project_id, status)` there is not known. The planner may also choose different plans. The MySQL measurement is in the section "MySQL 8 (local)" below.
 
 ### MySQL: rollback of the index migration
 
 The first version of `down()` only dropped the two indexes. On MySQL, `migrate:rollback` failed, because the foreign key `tasks_project_id_foreign` needs an index that starts with `project_id`, and `tasks_project_id_status_index` was the only one (MySQL had dropped the foreign key's own implicit index when the composite index was added). SQLite does not enforce this, so the SQLite-based tests and measurements did not show it.
 
-Fix: `down()` now drops the foreign key, drops both indexes, then recreates the foreign key with `restrictOnDelete()`. Checked on local MySQL with `migrate:rollback`, `migrate`, `migrate:rollback`, `migrate`: all succeeded. After the last `migrate`, `SHOW INDEX FROM tasks` lists `PRIMARY`, `tasks_project_id_status_index` and `tasks_created_at_index`, and the foreign key is `tasks_project_id_foreign` with `RESTRICT` on delete. `php artisan test`: 90 passed. This checks the migration only. Query plans and timings on MySQL were still not measured.
+Fix: `down()` now drops the foreign key, drops both indexes, then recreates the foreign key with `restrictOnDelete()`. Checked on local MySQL with `migrate:rollback`, `migrate`, `migrate:rollback`, `migrate`: all succeeded. After the last `migrate`, `SHOW INDEX FROM tasks` lists `PRIMARY`, `tasks_project_id_status_index` and `tasks_created_at_index`, and the foreign key is `tasks_project_id_foreign` with `RESTRICT` on delete. `php artisan test`: 90 passed. 
 
 Note: all existing migrations were in batch 1, so `migrate:rollback` rolled back every table, not only this migration.
 
@@ -232,3 +232,144 @@ Q12 project tasks()->exists()
     SEARCH tasks USING INDEX tasks_project_id_status_index (project_id=?)
 
 ```
+
+### MySQL 8 (local)
+
+Measured on MySQL 8.0.46 (Ubuntu 24.04 package), local, session time zone `+00:00`. Data: 101 users, 1,000 projects, 100,000 tasks (seeded with the seeder in this repo). The queries are the same Q1-Q12 as above, captured from Laravel with `DB::enableQueryLog()` (user_id 2, project_id 1, same for every run). Timing: 5 warm-up runs, then 50 runs, `microtime(true)` around `DB::select()`, median and p95. The tasks table has these indexes: `PRIMARY`, `tasks_project_id_status_index`, `tasks_created_at_index`. There is no separate foreign-key index.
+
+How "before" was made: the same SQL with `IGNORE INDEX (tasks_project_id_status_index, tasks_created_at_index)` on `tasks`. This is a simulation. No index was dropped and no data was written. It is not the real pre-migration state, see "What this does not show" below.
+
+| Query | tasks access before (IGNORE INDEX) | tasks access after | Median before / after (ms) | p95 before / after (ms) | Change (median) |
+|---|---|---|---|---|---|
+| Q1 dashboard total count | ALL, key=NULL, rows=99507 | ref, key=tasks_project_id_status_index, rows=101 | 50.749 / 1.028 | 55.658 / 1.539 | -98.0% |
+| Q2 dashboard Pending count | ALL, key=NULL, rows=99507 | ref, key=tasks_project_id_status_index, rows=32 | 63.858 / 0.902 | 79.04 / 1.43 | -98.6% |
+| Q3 dashboard In Progress count | ALL, key=NULL, rows=99507 | ref, key=tasks_project_id_status_index, rows=32 | 59.2 / 0.829 | 65.952 / 1.292 | -98.6% |
+| Q4 dashboard Completed count | ALL, key=NULL, rows=99507 | ref, key=tasks_project_id_status_index, rows=32 | 58.166 / 0.864 | 65.344 / 1.324 | -98.5% |
+| Q5 dashboard recent 5 tasks | ALL, key=NULL, rows=99507, Using where; Using filesort | ref, key=tasks_project_id_status_index, rows=101, Using index; Using temporary; Using filesort | 202.725 / 4.572 | 215.897 / 6.937 | -97.7% |
+| Q6 task list page (no filter) | ALL, key=NULL, rows=99507, Using where; Using filesort | ref, key=tasks_project_id_status_index, rows=101, Using index; Using temporary; Using filesort | 197.639 / 4.762 | 217.837 / 5.851 | -97.6% |
+| Q7 task list page status filter | ALL, key=NULL, rows=99507, Using where; Using filesort | ref, key=tasks_project_id_status_index, rows=32, Using index; Using temporary; Using filesort | 144.936 / 2.107 | 161.647 / 3.145 | -98.5% |
+| Q8 task list page project filter | ALL, key=NULL, rows=99507, Using filesort | ref, key=tasks_project_id_status_index, rows=100, Using filesort | 104.953 / 0.978 | 111.265 / 1.517 | -99.1% |
+| Q9 task list page status+project | ALL, key=NULL, rows=99507, Using filesort | ref, key=tasks_project_id_status_index, rows=32, Using filesort | 107.942 / 0.806 | 117.067 / 1.635 | -99.3% |
+| Q10 task list count project filter | ALL, key=NULL, rows=99507 | ref, key=tasks_project_id_status_index, rows=100 | 35.833 / 0.834 | 64.488 / 1.478 | -97.7% |
+| Q11 projects withCount(tasks) p15 | ALL, key=NULL, rows=99507, Using filesort | ref, key=tasks_project_id_status_index, rows=101, Using filesort | 346.463 / 1.243 | 379.815 / 1.794 | -99.6% |
+| Q12 project tasks()->exists() | ALL, key=NULL, rows=99507 | ref, key=tasks_project_id_status_index, rows=100 | 0.473 / 0.455 | 0.833 / 0.831 | -3.8% |
+
+Run-to-run spread on MySQL was not measured (one run per state), so small differences, such as Q12, are within noise.
+
+Full `EXPLAIN FORMAT=TRADITIONAL` output:
+
+```
+Q1 dashboard total count
+  before:
+    id=1 SIMPLE             table=tasks type=ALL key=NULL rows=99507 Extra=Using where
+    id=1 SIMPLE             table=projects type=eq_ref key=PRIMARY rows=1 Extra=Using where
+  after:
+    id=1 SIMPLE             table=projects type=ref key=projects_user_id_foreign rows=10 Extra=Using index
+    id=1 SIMPLE             table=tasks type=ref key=tasks_project_id_status_index rows=101 Extra=Using index
+
+Q2 dashboard Pending count
+  before:
+    id=1 SIMPLE             table=tasks type=ALL key=NULL rows=99507 Extra=Using where
+    id=1 SIMPLE             table=projects type=eq_ref key=PRIMARY rows=1 Extra=Using where
+  after:
+    id=1 SIMPLE             table=projects type=ref key=projects_user_id_foreign rows=10 Extra=Using index
+    id=1 SIMPLE             table=tasks type=ref key=tasks_project_id_status_index rows=32 Extra=Using index
+
+Q3 dashboard In Progress count
+  before:
+    id=1 SIMPLE             table=tasks type=ALL key=NULL rows=99507 Extra=Using where
+    id=1 SIMPLE             table=projects type=eq_ref key=PRIMARY rows=1 Extra=Using where
+  after:
+    id=1 SIMPLE             table=projects type=ref key=projects_user_id_foreign rows=10 Extra=Using index
+    id=1 SIMPLE             table=tasks type=ref key=tasks_project_id_status_index rows=32 Extra=Using index
+
+Q4 dashboard Completed count
+  before:
+    id=1 SIMPLE             table=tasks type=ALL key=NULL rows=99507 Extra=Using where
+    id=1 SIMPLE             table=projects type=eq_ref key=PRIMARY rows=1 Extra=Using where
+  after:
+    id=1 SIMPLE             table=projects type=ref key=projects_user_id_foreign rows=10 Extra=Using index
+    id=1 SIMPLE             table=tasks type=ref key=tasks_project_id_status_index rows=32 Extra=Using index
+
+Q5 dashboard recent 5 tasks
+  before:
+    id=1 SIMPLE             table=tasks type=ALL key=NULL rows=99507 Extra=Using where; Using filesort
+    id=1 SIMPLE             table=projects type=eq_ref key=PRIMARY rows=1 Extra=Using where
+  after:
+    id=1 SIMPLE             table=projects type=ref key=projects_user_id_foreign rows=10 Extra=Using index; Using temporary; Using filesort
+    id=1 SIMPLE             table=tasks type=ref key=tasks_project_id_status_index rows=101 Extra=-
+
+Q6 task list page (no filter)
+  before:
+    id=1 SIMPLE             table=tasks type=ALL key=NULL rows=99507 Extra=Using where; Using filesort
+    id=1 SIMPLE             table=projects type=eq_ref key=PRIMARY rows=1 Extra=Using where
+  after:
+    id=1 SIMPLE             table=projects type=ref key=projects_user_id_foreign rows=10 Extra=Using index; Using temporary; Using filesort
+    id=1 SIMPLE             table=tasks type=ref key=tasks_project_id_status_index rows=101 Extra=-
+
+Q7 task list page status filter
+  before:
+    id=1 SIMPLE             table=tasks type=ALL key=NULL rows=99507 Extra=Using where; Using filesort
+    id=1 SIMPLE             table=projects type=eq_ref key=PRIMARY rows=1 Extra=Using where
+  after:
+    id=1 SIMPLE             table=projects type=ref key=projects_user_id_foreign rows=10 Extra=Using index; Using temporary; Using filesort
+    id=1 SIMPLE             table=tasks type=ref key=tasks_project_id_status_index rows=32 Extra=-
+
+Q8 task list page project filter
+  before:
+    id=1 SIMPLE             table=projects type=const key=PRIMARY rows=1 Extra=Using filesort
+    id=1 SIMPLE             table=tasks type=ALL key=NULL rows=99507 Extra=Using where
+  after:
+    id=1 SIMPLE             table=projects type=const key=PRIMARY rows=1 Extra=Using filesort
+    id=1 SIMPLE             table=tasks type=ref key=tasks_project_id_status_index rows=100 Extra=-
+
+Q9 task list page status+project
+  before:
+    id=1 SIMPLE             table=projects type=const key=PRIMARY rows=1 Extra=Using filesort
+    id=1 SIMPLE             table=tasks type=ALL key=NULL rows=99507 Extra=Using where
+  after:
+    id=1 SIMPLE             table=projects type=const key=PRIMARY rows=1 Extra=Using filesort
+    id=1 SIMPLE             table=tasks type=ref key=tasks_project_id_status_index rows=32 Extra=-
+
+Q10 task list count project filter
+  before:
+    id=1 SIMPLE             table=projects type=const key=PRIMARY rows=1 Extra=-
+    id=1 SIMPLE             table=tasks type=ALL key=NULL rows=99507 Extra=Using where
+  after:
+    id=1 SIMPLE             table=projects type=const key=PRIMARY rows=1 Extra=-
+    id=1 SIMPLE             table=tasks type=ref key=tasks_project_id_status_index rows=100 Extra=Using index
+
+Q11 projects withCount(tasks) p15
+  before:
+    id=1 PRIMARY            table=projects type=ref key=projects_user_id_foreign rows=10 Extra=Using filesort
+    id=2 DEPENDENT SUBQUERY table=tasks type=ALL key=NULL rows=99507 Extra=Using where
+  after:
+    id=1 PRIMARY            table=projects type=ref key=projects_user_id_foreign rows=10 Extra=Using filesort
+    id=2 DEPENDENT SUBQUERY table=tasks type=ref key=tasks_project_id_status_index rows=101 Extra=Using index
+
+Q12 project tasks()->exists()
+  before:
+    id=1 PRIMARY            table=- type=- key=NULL rows=- Extra=No tables used
+    id=2 SUBQUERY           table=tasks type=ALL key=NULL rows=99507 Extra=Using where
+  after:
+    id=1 PRIMARY            table=- type=- key=NULL rows=- Extra=No tables used
+    id=2 SUBQUERY           table=tasks type=ref key=tasks_project_id_status_index rows=100 Extra=Using index
+
+```
+
+#### What the MySQL plans show
+
+- `tasks_project_id_status_index` is used by every query Q1-Q12 in the "after" state. MySQL turns the `whereHas` subquery into a join that starts from `projects` (by `user_id`) and then looks up `tasks` by `project_id`. SQLite (above) scanned `tasks` and probed `projects` per row, so the plans differ.
+- `tasks_created_at_index` was not used by any query on MySQL. Q5-Q7 show `Using temporary; Using filesort` in the "after" state. Their time still fell because the `project_id` index limits the rows to be sorted (about 1,000 tasks for this user), not because of `created_at`. On this evidence the `created_at` index has no measured use on MySQL. It was left in place, since this run did not change migrations.
+- Q12 (`exists()`): the plan changed from `ALL` to `ref ... Using index`, but the time did not change (0.473 to 0.455 ms, within noise). The full scan stops at the first matching row (project 1 has tasks early in the table).
+
+#### What this does not show
+
+- Before this migration, MySQL (InnoDB) would already have had an automatic index on `tasks.project_id` for the foreign key (the rollback failure above is consistent with this). So the real pre-migration plans for Q1-Q12 probably used that index and were not `ALL`. The `IGNORE INDEX` "before" numbers are therefore an upper bound on the gain from this migration, and the real gain from `(project_id, status)` over the old foreign-key index was not measured. It could only be measured by dropping the index, which was not allowed in this run.
+- Q1-Q4 and Q10-Q12 use `Using index` (covering) only because `(project_id, status)` covers them. That benefit over a plain `project_id` index is also not measured.
+- Users with few tasks, `LIKE` search, and concurrent load were not measured.
+
+### MySQL findings
+
+1. The index migration could not be rolled back on MySQL. The foreign key on `tasks.project_id` needs an index that starts with `project_id`, and the composite index was the only one. Fixed in `96adb43` (`down()` drops the foreign key, then the indexes, then recreates the foreign key).
+2. Seeding failed with error 1292 on a `TIMESTAMP` column in the local MySQL session, whose time zone was `SYSTEM`. Fixed by setting the connection time zone to `+00:00` in `14accb7`. The cause is not fully proven. A daylight-saving gap time in the local zone is the likely explanation, and the error did not occur again after the change, but it was not reproduced on purpose.
