@@ -1,203 +1,74 @@
-# Project & Task Management System
+# Project Task Management System
 
-A web-based application built with **Laravel 13, PHP, MySQL and Blade** that allows authenticated users to manage projects, organize tasks, track progress and monitor activity through a dashboard.
+A Laravel 13 application for managing projects and tasks, with a web interface and a REST API. Each user sees and changes only their own projects and tasks.
 
-Supports **session-based web authentication** and **REST API authentication using Laravel Passport**.
+This repository also contains the results of an AI-assisted audit (see `docs/`).
 
-## Features
+## Requirements
 
-- **Authentication:** Registration, login, logout, password reset and profile management.
-- **Dashboard:** Project and task statistics, status summaries and recent activity.
-- **Project Management:** Create, view, update and delete projects with user-specific ownership.
-- **Task Management:** Manage tasks, assign them to projects, update status and set due dates.
-- **Search & Filtering:** Search projects and tasks, filter tasks by status or project, and paginate results.
-- **Authorization:** Restrict access to projects and tasks based on authenticated user ownership.
-- **REST API:** Token-based authentication and CRUD operations for projects and tasks.
-- **Validation & UI:** Form Request validation, reusable Blade components and responsive interface.
-
-### Automated Testing
-- Automated tests using Laravel's testing framework and PHPUnit.
-- Feature tests for project and task CRUD operations.
-- Validation and project-task relationship tests.
-- Dashboard loading and statistics tests.
-- Search and filtering tests.
-- Pagination and query parameter preservation tests.
-- SQLite in-memory database for isolated test execution.
-
-## Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| PHP 8.4 | Backend |
-| Laravel 13 | Application framework |
-| MySQL | Database |
-| Blade, HTML, CSS, JavaScript | Frontend |
-| Laravel Passport | API authentication |
-| Vite | Frontend assets |
-| PHPUnit | Automated testing |
-
-## Database Relationships
-
-- A **User** has many Projects.
-- A **Project** belongs to a User and has many Tasks.
-- A **Task** belongs to a Project.
-
-Tasks are associated with users through their projects. Queries are scoped to the authenticated user to protect data ownership.
-
-## REST API
-
-All API endpoints use the `/api` prefix.
-
-### Authentication
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/login` | Authenticate and generate a token |
-| POST | `/api/logout` | Revoke the current token |
-| GET | `/api/user` | Get authenticated user |
-
-### Projects
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/projects` | List projects |
-| POST | `/api/projects` | Create project |
-| GET | `/api/projects/{id}` | View project |
-| PUT/PATCH | `/api/projects/{id}` | Update project |
-| DELETE | `/api/projects/{id}` | Delete project |
-
-### Tasks
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/tasks` | List tasks |
-| POST | `/api/tasks` | Create task |
-| GET | `/api/tasks/{id}` | View task |
-| PUT/PATCH | `/api/tasks/{id}` | Update task |
-| DELETE | `/api/tasks/{id}` | Delete task |
-
-Protected endpoints require a Passport bearer token.
-
-Include the token in the request header:
-
-```http
-Authorization: Bearer YOUR_ACCESS_TOKEN
-Accept: application/json
-```
-
-The task listing endpoint supports `search`, `status`, `project_id` and `page` query parameters.
-
-## Getting Started
-
-### Prerequisites
-
-- PHP 8.4+
+- PHP 8.3 or higher
 - Composer
-- MySQL
 - Node.js and npm
-- Git
+- A database supported by Laravel (SQLite or MySQL)
 
-### Installation
-
-1. Clone the repository and navigate into the project:
-
-   ```bash
-   git clone <repository-url>
-   cd project-task-management-system
-   ```
-
-2. Install dependencies:
-
-   ```bash
-   composer install
-   npm install
-   ```
-
-3. Create the environment file:
-
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-
-4. Generate the application key:
-
-   ```bash
-   php artisan key:generate
-   ```
-
-5. Configure your MySQL database in `.env` and create the database.
-
-6. Run migrations:
-
-   ```bash
-   php artisan migrate
-   ```
-
-7. Install Passport if it has not already been configured:
-
-   ```bash
-   php artisan install:api --passport
-   ```
-
-   Ensure a personal access client exists:
-
-   ```bash
-   php artisan passport:client --personal
-   ```
-
-8. Start the application:
-
-   ```bash
-   php artisan serve
-   ```
-
-9. In another terminal, start Vite:
-
-   ```bash
-   npm run dev
-   ```
-
-10. Open `http://127.0.0.1:8000`.
-
-## Automated Testing
-
-The project includes feature tests covering authentication, CRUD operations, validation, ownership restrictions, API endpoints, search and filtering.
-
-Run all tests:
+## Setup
 
 ```bash
-php artisan test
+composer run setup
 ```
 
-Run specific test suites:
+This runs the following steps from `composer.json`: `composer install`, copies `.env.example` to `.env` if needed, generates the application key, runs migrations, installs npm packages and builds the assets. Configure the database connection in `.env` before running it.
+
+## Running the application
 
 ```bash
-php artisan test tests/Feature/ProjectTest.php
-php artisan test tests/Feature/TaskTest.php
-php artisan test tests/Feature/Api
+composer run dev
 ```
 
-Tests use an in-memory SQLite database configured in `phpunit.xml`.
+## Running the tests
 
-## Project Status
+```bash
+composer run test
+```
 
-- Web authentication and profile management
-- Project and task CRUD operations
-- User ownership and authorization
-- Dashboard, search, filtering and pagination
-- Laravel Passport integration and token management
-- REST API for projects and tasks
-- Automated feature tests
+The test suite uses SQLite in memory and does not touch your development database.
 
-**Current implementation and automated test suite completed.**
+## API
 
-## Future Enhancements
+The API is under `/api` and uses Laravel Passport bearer tokens. Routes:
 
-- Role-based access control
-- API token scopes and permissions
-- API documentation
-- Additional dashboard analytics
+- `GET|POST /api/projects`, `GET|PUT|PATCH|DELETE /api/projects/{project}`
+- `GET|POST /api/tasks`, `GET|PUT|PATCH|DELETE /api/tasks/{task}`
 
----
+Check `php artisan route:list --path=api` for the full list.
 
-Developed as a practical project to explore Laravel MVC architecture, Eloquent ORM, middleware, authentication, REST API development and automated testing.
+## AI-assisted audit
+
+The audit used the following skills, stored in `.claude/skills/`:
+
+- `review-security`
+- `review-performance`
+- `laravel-best-practices`
+- `review-feature`
+- `review-static-analysis`
+
+Read-only mode was requested in each skill run; run history is not verifiable from the code. Every finding was checked against the code and, where possible, against the test suite before being recorded.
+
+## Audit documents
+
+The reports are in `docs/`. Only `docs/IMPROVEMENTS.md` was pushed before; the rest are added in this commit.
+
+- `docs/SECURITY_REPORT.md`: authorization, validation, injection, XSS and CSRF
+- `docs/PERFORMANCE_REPORT.md`: queries, pagination and response size
+- `docs/DATABASE_REPORT.md`: foreign keys, nullable columns, indexes and status values
+- `docs/CODE_REVIEW_REPORT.md`: architecture, conventions and consistency
+- `docs/TESTING_REPORT.md`: test coverage and gaps
+- `docs/IMPROVEMENTS.md`: fixes made, with before-and-after measurements
+
+## Fixes made during the audit
+
+- The API returns 409 instead of 500 when deleting a project that has tasks.
+- The API project list is paginated (15 per page), with `meta` describing the page.
+- Removed a stray empty file and a leading blank line in the route files.
+
+Open items are listed at the end of `docs/IMPROVEMENTS.md`.
